@@ -1,6 +1,6 @@
-import { useState, useRef } from "react";
-import { Link } from "react-router-dom";
-import { BiSearch, BiGlobe } from "react-icons/bi";
+import { useState, useRef, useEffect } from "react";
+import { Link, useNavigate, useLocation } from "react-router-dom";
+import { BiGlobe } from "react-icons/bi";
 import logo from "../../assets/coinbase_logo.svg";
 import MegaMenu from "../common/MegaMenu";
 import LanguagePanel from "../common/LanguagePanel";
@@ -9,7 +9,16 @@ import { NAV_ITEMS } from "../../data/navData";
 
 function Navbar() {
   const [openPanel, setOpenPanel] = useState("");
+  const [user, setUser] = useState(null);
   const closeTimer = useRef(null);
+  const navigate = useNavigate();
+  const location = useLocation();
+
+  // Check auth state on mount and on route change
+  useEffect(() => {
+    const stored = localStorage.getItem("user");
+    setUser(stored ? JSON.parse(stored) : null);
+  }, [location]);
 
   const handleEnter = (key) => {
     if (closeTimer.current) {
@@ -21,6 +30,12 @@ function Navbar() {
 
   const handleLeave = () => {
     closeTimer.current = setTimeout(() => setOpenPanel(""), 150);
+  };
+
+  const handleSignOut = () => {
+    localStorage.removeItem("user");
+    setUser(null);
+    navigate("/");
   };
 
   return (
@@ -78,18 +93,38 @@ function Navbar() {
                 onMouseLeave={handleLeave}
               />
             )}
-            <Link
-              to="/signin"
-              className="bg-[#f0f0f0] text-[#0a0b0d] px-6 py-2.5 rounded-full font-semibold text-[15px] hover:bg-[#e5e5e5] transition-colors ml-1"
-            >
-              Sign in
-            </Link>
-            <Link
-              to="/signup"
-              className="bg-[#0052FF] text-white px-6 py-2.5 rounded-full font-semibold text-[15px] hover:bg-[#003ecb] transition-colors"
-            >
-              <p className="text-white">Sign up</p>
-            </Link>
+
+            {user ? (
+              <>
+                <Link
+                  to="/profile"
+                  className="bg-[#f0f0f0] text-[#0a0b0d] px-6 py-2.5 rounded-full font-semibold text-[15px] hover:bg-[#e5e5e5] transition-colors ml-1"
+                >
+                  Profile
+                </Link>
+                <button
+                  onClick={handleSignOut}
+                  className="bg-[#0a0b0d] text-white px-6 py-2.5 rounded-full font-semibold text-[15px] hover:bg-[#1e2025] transition-colors"
+                >
+                  Sign out
+                </button>
+              </>
+            ) : (
+              <>
+                <Link
+                  to="/signin"
+                  className="bg-[#f0f0f0] text-[#0a0b0d] px-6 py-2.5 rounded-full font-semibold text-[15px] hover:bg-[#e5e5e5] transition-colors ml-1"
+                >
+                  Sign in
+                </Link>
+                <Link
+                  to="/signup"
+                  className="bg-[#0052FF] text-white px-6 py-2.5 rounded-full font-semibold text-[15px] hover:bg-[#003ecb] transition-colors"
+                >
+                  <p className="text-white">Sign up</p>
+                </Link>
+              </>
+            )}
           </div>
         </div>
       </div>

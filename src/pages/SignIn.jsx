@@ -21,6 +21,7 @@ function SignIn() {
     try {
       const { ok, data } = await login(form.email, form.password);
       if (ok) {
+        localStorage.setItem("user", JSON.stringify(data.user));
         navigate("/");
       } else {
         setError(data.message || "Login failed");
