@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { BiUpArrowAlt } from "react-icons/bi";
 
 import phoneImage from "../assets/coinbase_phone_image.avif";
@@ -7,21 +7,56 @@ import tradeSuccessfulImage from "../assets/coibase_trade_successful.avif";
 import baseUpImage from "../assets/base_up.avif";
 import roundedCoinsImage from "../assets/rouded coins.avif";
 
-import {
-  TRADABLE_ASSETS,
-  TOP_GAINERS,
-  NEW_ON_COINBASE,
-  COLOR_MAP,
-} from "../data/homeData";
+import { getAllCryptos, getTopGainers, getNewListings } from "../api";
+
+import { COLOR_MAP } from "../data/homeData";
+
+// Convert API crypto object to the display format used by the UI
+function formatCrypto(crypto, index) {
+  return {
+    id: crypto._id || index,
+    name: crypto.name,
+    symbol: crypto.symbol,
+    price: `$${crypto.price.toLocaleString()}`,
+    change:
+      crypto.change24h === 0
+        ? "--"
+        : `${crypto.change24h > 0 ? "+" : ""}${crypto.change24h}%`,
+    isPositive: crypto.change24h >= 0,
+    image: crypto.image,
+  };
+}
 
 function Home() {
   const [activeTab, setActiveTab] = useState("tradable");
+  const [tabData, setTabData] = useState({
+    tradable: [],
+    gainers: [],
+    new: [],
+  });
+  const [loading, setLoading] = useState(true);
 
-  const tabData = {
-    tradable: TRADABLE_ASSETS,
-    gainers: TOP_GAINERS,
-    new: NEW_ON_COINBASE,
-  };
+  useEffect(() => {
+    async function fetchData() {
+      try {
+        const [all, gainers, newListings] = await Promise.all([
+          getAllCryptos(),
+          getTopGainers(),
+          getNewListings(),
+        ]);
+        setTabData({
+          tradable: all.map(formatCrypto),
+          gainers: gainers.map(formatCrypto),
+          new: newListings.map(formatCrypto),
+        });
+      } catch (err) {
+        console.error("Failed to fetch crypto data:", err);
+      } finally {
+        setLoading(false);
+      }
+    }
+    fetchData();
+  }, []);
 
   return (
     <div className="flex flex-col w-full text-[#0a0b0d] bg-white m-0 p-0 overflow-x-hidden">
@@ -96,52 +131,65 @@ function Home() {
                 </button>
               </div>
 
-              <div className="flex flex-col space-y-8">
-                {tabData[activeTab].map((asset) => {
-                  const colors = COLOR_MAP[asset.symbol] || {
-                    bg: "bg-white/10",
-                    text: "text-white",
-                    glyph: asset.symbol[0],
-                  };
-                  const isNeutral = asset.change === "--";
+              {loading ? (
+                <div className="flex flex-col space-y-8 py-4">
+                  <p className="text-white/50 text-center">Loading...</p>
+                </div>
+              ) : (
+                <div className="flex flex-col space-y-8">
+                  {tabData[activeTab].map((asset) => {
+                    const colors = COLOR_MAP[asset.symbol] || {
+                      bg: "bg-white/10",
+                      text: "text-white",
+                    };
+                    const isNeutral = asset.change === "--";
 
-                  return (
-                    <div
-                      key={`${activeTab}-${asset.id}`}
-                      className="flex items-center justify-between"
-                    >
-                      <div className="flex items-center gap-4 sm:gap-5">
-                        <div
-                          className={`w-12 h-12 sm:w-14 sm:h-14 rounded-full flex items-center justify-center ${colors.bg} ${colors.text} font-bold text-xl sm:text-2xl`}
-                        >
-                          {colors.glyph}
+                    return (
+                      <div
+                        key={`${activeTab}-${asset.id}`}
+                        className="flex items-center justify-between"
+                      >
+                        <div className="flex items-center gap-4 sm:gap-5">
+                          {asset.image ? (
+                            <img
+                              src={asset.image}
+                              alt={asset.name}
+                              className="w-12 h-12 sm:w-14 sm:h-14 rounded-full object-cover"
+                            />
+                          ) : (
+                            <div
+                              className={`w-12 h-12 sm:w-14 sm:h-14 rounded-full flex items-center justify-center ${colors.bg} ${colors.text} font-bold text-xl sm:text-2xl`}
+                            >
+                              {asset.symbol?.[0]}
+                            </div>
+                          )}
+                          <div>
+                            <div className="text-2xl sm:text-3xl font-semibold text-white leading-tight">
+                              {asset.name}
+                            </div>
+                          </div>
                         </div>
-                        <div>
-                          <div className="text-2xl sm:text-3xl font-semibold text-white leading-tight">
-                            {asset.name}
+
+                        <div className="flex flex-col items-end gap-1">
+                          <div className="text-2xl sm:text-3xl font-medium text-white">
+                            {asset.price}
+                          </div>
+                          <div
+                            className={`flex items-center gap-1 text-lg font-semibold ${isNeutral ? "text-white/50" : asset.isPositive === false ? "text-[#f87171]" : "text-green-400"}`}
+                          >
+                            {!isNeutral && (
+                              <BiUpArrowAlt
+                                className={`text-xl ${asset.isPositive === false ? "rotate-180" : ""}`}
+                              />
+                            )}
+                            <span>{asset.change}</span>
                           </div>
                         </div>
                       </div>
-
-                      <div className="flex flex-col items-end gap-1">
-                        <div className="text-2xl sm:text-3xl font-medium text-white">
-                          {asset.price}
-                        </div>
-                        <div
-                          className={`flex items-center gap-1 text-lg font-semibold ${isNeutral ? "text-white/50" : asset.isPositive === false ? "text-[#f87171]" : "text-green-400"}`}
-                        >
-                          {!isNeutral && (
-                            <BiUpArrowAlt
-                              className={`text-xl ${asset.isPositive === false ? "rotate-180" : ""}`}
-                            />
-                          )}
-                          <span>{asset.change}</span>
-                        </div>
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
+                    );
+                  })}
+                </div>
+              )}
             </div>
           </div>
         </div>

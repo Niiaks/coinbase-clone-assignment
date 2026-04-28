@@ -1,11 +1,40 @@
-import { Link } from "react-router-dom";
+import { useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
 import { FaGoogle, FaApple } from "react-icons/fa";
 import AuthLayout from "./AuthLayout";
+import { register } from "../api";
 
 function SignUp() {
+  const navigate = useNavigate();
+  const [form, setForm] = useState({ name: "", email: "", password: "" });
+  const [error, setError] = useState("");
+  const [loading, setLoading] = useState(false);
+
+  const handleChange = (e) => {
+    setForm({ ...form, [e.target.name]: e.target.value });
+  };
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    setError("");
+    setLoading(true);
+    try {
+      const data = await register(form.name, form.email, form.password);
+      if (data.message === "User created successfully") {
+        navigate("/signin");
+      } else {
+        setError(data.message || "Registration failed");
+      }
+    } catch {
+      setError("Something went wrong. Please try again.");
+    } finally {
+      setLoading(false);
+    }
+  };
+
   return (
     <AuthLayout>
-      <div className="space-y-6">
+      <form onSubmit={handleSubmit} className="space-y-6">
         {/* Heading */}
         <div>
           <h1 className="text-3xl font-semibold text-white leading-tight">
@@ -16,6 +45,29 @@ function SignUp() {
           </p>
         </div>
 
+        {error && (
+          <p className="text-red-400 text-sm bg-red-400/10 px-4 py-2 rounded-xl">
+            {error}
+          </p>
+        )}
+
+        {/* Name Field */}
+        <div>
+          <label htmlFor="name" className="block text-sm text-gray-300 mb-2">
+            Name
+          </label>
+          <input
+            type="text"
+            id="name"
+            name="name"
+            value={form.name}
+            onChange={handleChange}
+            placeholder="Your full name"
+            required
+            className="w-full h-[52px] px-4 rounded-xl bg-[#111318] border border-[#2A2F36] text-white placeholder-gray-500 outline-none focus:border-blue-500 transition-colors"
+          />
+        </div>
+
         {/* Email Field */}
         <div>
           <label htmlFor="email" className="block text-sm text-gray-300 mb-2">
@@ -24,14 +76,43 @@ function SignUp() {
           <input
             type="email"
             id="email"
+            name="email"
+            value={form.email}
+            onChange={handleChange}
             placeholder="Your email address"
+            required
+            className="w-full h-[52px] px-4 rounded-xl bg-[#111318] border border-[#2A2F36] text-white placeholder-gray-500 outline-none focus:border-blue-500 transition-colors"
+          />
+        </div>
+
+        {/* Password Field */}
+        <div>
+          <label
+            htmlFor="password"
+            className="block text-sm text-gray-300 mb-2"
+          >
+            Password
+          </label>
+          <input
+            type="password"
+            id="password"
+            name="password"
+            value={form.password}
+            onChange={handleChange}
+            placeholder="Create a password"
+            required
+            minLength={8}
             className="w-full h-[52px] px-4 rounded-xl bg-[#111318] border border-[#2A2F36] text-white placeholder-gray-500 outline-none focus:border-blue-500 transition-colors"
           />
         </div>
 
         {/* Continue Button */}
-        <button className="w-full h-[52px] rounded-full bg-[#2F4A7C] text-white font-medium hover:bg-[#3B5A9A] transition-colors duration-200">
-          Continue
+        <button
+          type="submit"
+          disabled={loading}
+          className="w-full h-[52px] rounded-full bg-[#2F4A7C] text-white font-medium hover:bg-[#3B5A9A] transition-colors duration-200 disabled:opacity-50"
+        >
+          {loading ? "Creating account..." : "Continue"}
         </button>
 
         {/* Divider */}
@@ -43,11 +124,17 @@ function SignUp() {
 
         {/* Social Buttons */}
         <div className="space-y-3">
-          <button className="w-full h-[52px] rounded-full bg-[#1A1D23] text-white font-medium flex items-center justify-center gap-3 hover:bg-[#252930] transition-colors duration-200">
+          <button
+            type="button"
+            className="w-full h-[52px] rounded-full bg-[#1A1D23] text-white font-medium flex items-center justify-center gap-3 hover:bg-[#252930] transition-colors duration-200"
+          >
             <FaGoogle className="w-4 h-4" />
             <span>Sign up with Google</span>
           </button>
-          <button className="w-full h-[52px] rounded-full bg-[#1A1D23] text-white font-medium flex items-center justify-center gap-3 hover:bg-[#252930] transition-colors duration-200">
+          <button
+            type="button"
+            className="w-full h-[52px] rounded-full bg-[#1A1D23] text-white font-medium flex items-center justify-center gap-3 hover:bg-[#252930] transition-colors duration-200"
+          >
             <FaApple className="w-5 h-5" />
             <span>Sign up with Apple</span>
           </button>
@@ -74,7 +161,7 @@ function SignUp() {
           </a>
           .
         </p>
-      </div>
+      </form>
     </AuthLayout>
   );
 }
